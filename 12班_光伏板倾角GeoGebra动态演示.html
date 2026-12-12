@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>坡面光伏板倾角优化 · 动态演示</title>
+<script src="https://www.geogebra.org/apps/deployggb.js"></script>
+<style>
+  :root{--ink:#1f2933;--sub:#52606d;--line:#e4e7eb;--bg:#f7f9fa;--accent:#2563a8;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;}
+  header{padding:22px 20px 12px;max-width:1080px;margin:0 auto;}
+  .work-title{text-align:center;font-size:28px;font-weight:800;letter-spacing:2px;margin-bottom:6px;}
+  .work-authors{text-align:center;font-size:17px;font-weight:600;color:var(--accent);letter-spacing:1px;margin-bottom:14px;}
+  header h1{font-size:20px;font-weight:700;}
+  header p{color:var(--sub);font-size:13px;margin-top:6px;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px 30px;display:grid;grid-template-columns:1fr 300px;gap:16px;}
+  @media(max-width:820px){.wrap{grid-template-columns:1fr;}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;}
+  canvas{width:100%;display:block;border-radius:8px;background:#fff;}
+  .panel h2{font-size:15px;margin-bottom:10px;}
+  .stat{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px;}
+  .stat:last-child{border-bottom:none;}
+  .stat b{font-variant-numeric:tabular-nums;color:var(--accent);}
+  .slider-row{margin:12px 0;}
+  .slider-row label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;}
+  .slider-row label b{color:var(--accent);}
+  input[type=range]{width:100%;accent-color:var(--accent);}
+  .hint{margin-top:12px;font-size:12.5px;color:var(--sub);background:#f0f5fb;border-radius:8px;padding:10px;}
+  details{margin-top:14px;}
+  summary{cursor:pointer;font-size:14px;font-weight:600;}
+  pre{margin-top:8px;background:#2b3440;color:#e6edf3;border-radius:10px;padding:12px;font-size:12px;overflow:auto;line-height:1.55;}
+  .tag{display:inline-block;font-size:11px;color:#fff;background:var(--accent);border-radius:6px;padding:1px 7px;margin-left:6px;}
+  #ggb-element{width:100%;min-height:460px;margin-top:10px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="work-title">12班 一组模型作品</div>
+  <div class="work-authors">李鑫　张洪杰　满建业　王俊辉</div>
+  <h1>坡面光伏板倾角优化 · 动态演示<span class="tag">题目3</span></h1>
+  <p>拖动滑块改变坡度 β、太阳高度角 h、板倾角 θ，观察坡面、光伏板、法线与平行光线的几何关系；右侧实时给出最优倾角、安装角与接收效率（η）。下方附 GeoGebra 复现命令，可在 GeoGebra 中逐条输入还原同款交互。</p>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <canvas id="stage" width="900" height="520"></canvas>
+  </div>
+
+  <div class="card panel">
+    <h2>参数调节</h2>
+    <div class="slider-row">
+      <label><span>坡度 β</span><b id="lab-b">15°</b></label>
+      <input type="range" id="r-b" min="0" max="40" step="1" value="15">
+    </div>
+    <div class="slider-row">
+      <label><span>太阳高度角 h</span><b id="lab-h">35°</b></label>
+      <input type="range" id="r-h" min="10" max="60" step="1" value="35">
+    </div>
+    <div class="slider-row">
+      <label><span>板倾角 θ</span><b id="lab-t">55°</b></label>
+      <input type="range" id="r-t" min="0" max="90" step="1" value="55">
+    </div>
+
+    <h2 style="margin-top:16px;">实时数值</h2>
+    <div class="stat"><span>最优板倾角 θ*=90°−h</span><b id="v-ts">—</b></div>
+    <div class="stat"><span>最佳安装角 α*=θ*−β</span><b id="v-as">—</b></div>
+    <div class="stat"><span>接收效率 η=sin(θ+h)</span><b id="v-eta">—</b></div>
+    <div class="stat"><span>入射角 φ=90°−(θ+h)</span><b id="v-phi">—</b></div>
+    <div class="hint">当 θ=θ* 时板面垂直于阳光，η=1；坡度 β 越大，板相对坡面所需抬起的 α* 越小。</div>
+  </div>
+</div>
+
+<div class="wrap" style="grid-template-columns:1fr;">
+  <div class="card">
+    <details>
+      <summary>GeoGebra 在线交互版与复现命令</summary>
+      <div id="ggb-element"></div>
+      <pre id="cmds"></pre>
+    </details>
+  </div>
+</div>
+
+<script>
+const CMDS = [
+  'b = Slider(0, 40, 1, 15)',
+  'h = Slider(10, 60, 1, 35)',
+  't = Slider(0, 90, 1, 55)',
+  'ground = Segment((-3, 0), (3, 0))',
+  'slope = Segment((-1.5 cos(b), -1.5 sin(b)), (2.5 cos(b), 2.5 sin(b)))',
+  'panel = Segment((0, 0), (2.4 cos(t), 2.4 sin(t)))',
+  'nrm = Segment((0, 0), (1.5 cos(t + 90), 1.5 sin(t + 90)))',
+  'ray1 = Segment((-2.4, 1.4), (-2.4 + 1.8 cos(h), 1.4 - 1.8 sin(h)))',
+  'ray2 = Segment((-1.2, 0.5), (-1.2 + 1.8 cos(h), 0.5 - 1.8 sin(h)))',
+  'thetaStar = 90 - h',
+  'alphaStar = thetaStar - b',
+  'eta = sin(t + h)',
+  'info = Text("θ* = " + thetaStar + "°   α* = " + alphaStar + "°   η = " + Round(eta, 3), (-2.9, -1.7))'
+];
+document.getElementById('cmds').textContent = CMDS.join('\n');
+
+/* ---------- 本地状态与 Canvas 演示 ---------- */
+const state = { b: 15, h: 35, t: 55 };
+const R = Math.PI / 180;
+const cv = document.getElementById('stage');
+const ctx = cv.getContext('2d');
+const OX = 300, OY = 380, SC = 90;
+
+function P(x, y){ return [OX + x * SC, OY - y * SC]; }
+
+function line(a, b, color, width, dash){
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+}
+function arrow(a, b, color, width){
+  line(a, b, color, width);
+  const ang = Math.atan2(b[1]-a[1], b[0]-a[0]);
+  const s = 10;
+  ctx.beginPath();
+  ctx.moveTo(b[0], b[1]);
+  ctx.lineTo(b[0]-s*Math.cos(ang-0.4), b[1]-s*Math.sin(ang-0.4));
+  ctx.moveTo(b[0], b[1]);
+  ctx.lineTo(b[0]-s*Math.cos(ang+0.4), b[1]-s*Math.sin(ang+0.4));
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+}
+function txt(x, y, s, color, size){
+  ctx.fillStyle = color || '#1f2933'; ctx.font = (size||13)+'px sans-serif';
+  ctx.fillText(s, x, y);
+}
+
+function draw(){
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const { b, h, t } = state;
+
+  // 地面
+  line(P(-3.2,0), P(3.2,0), '#78828d', 2);
+  // 坡面（坡度 β）
+  const sb = P(-1.6*Math.cos(b*R), -1.6*Math.sin(b*R));
+  const eb = P(2.6*Math.cos(b*R), 2.6*Math.sin(b*R));
+  line(sb, eb, '#5a7d5a', 4);
+  // 光伏板（倾角 t）
+  const ep = P(2.4*Math.cos(t*R), 2.4*Math.sin(t*R));
+  line(P(0,0), ep, '#2563a8', 6);
+  // 法线（垂直于板线段，方向角 θ+90°）
+  const nn = P(1.5*Math.cos((t+90)*R), 1.5*Math.sin((t+90)*R));
+  line(P(0,0), nn, '#dc7828', 2.5, [6,4]);
+  // 平行光线：自左上高空射向右下板面，高度角 h
+  for (const [x,y] of [[-2.4,1.8],[-1.1,0.9]]){
+    const a = P(x, y);
+    const bb = P(x+1.7*Math.cos(h*R), y-1.7*Math.sin(h*R));
+    arrow(a, bb, '#f0be28', 2.5);
+  }
+
+  // 角标注（板标签置线上方，坡标签置线下方，避免重合时文字叠压）
+  const p75 = P(1.8*Math.cos(t*R), 1.8*Math.sin(t*R));
+  const s75 = P(1.9*Math.cos(b*R), 1.9*Math.sin(b*R));
+  txt(OX-120, OY+20, '地面', '#78828d', 12);
+  txt(s75[0]+4, s75[1]+18, '坡面 β', '#5a7d5a', 12);
+  txt(p75[0]+4, p75[1]-10, '光伏板 θ', '#2563a8', 13);
+  txt(nn[0]+6, nn[1]+4, '法线', '#dc7828', 12);
+  txt(60, 70, '平行阳光（高度角 h）', '#b8860b', 12);
+
+  // 数值
+  const ts = 90 - h, as = ts - b;
+  const eta = Math.max(0, Math.sin((t+h)*R));
+  const phi = 90 - (t + h);
+  document.getElementById('lab-b').textContent = b.toFixed(0)+'°';
+  document.getElementById('lab-h').textContent = h.toFixed(0)+'°';
+  document.getElementById('lab-t').textContent = t.toFixed(0)+'°';
+  document.getElementById('v-ts').textContent = ts.toFixed(0)+'°';
+  document.getElementById('v-as').textContent = as.toFixed(0)+'°';
+  document.getElementById('v-eta').textContent = eta.toFixed(3);
+  document.getElementById('v-phi').textContent = phi.toFixed(0)+'°';
+
+  // 状态文字
+  ctx.fillStyle = '#2b3440'; ctx.font = '13px sans-serif';
+  ctx.fillText(`θ* = ${ts.toFixed(0)}°    α* = ${as.toFixed(0)}°    η = ${eta.toFixed(3)}`, 40, 480);
+}
+
+function bind(id, key){
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => { state[key] = +el.value; draw(); });
+}
+bind('r-b','b'); bind('r-h','h'); bind('r-t','t');
+draw();
+
+/* ---------- GeoGebra 在线版（折叠区内，加载失败不影响上方演示） ---------- */
+try {
+  const params = {
+    appName: 'classic', width: 880, height: 460,
+    showToolbar: false, showAlgebraInput: false, showMenuBar: false,
+    showResetIcon: true, enableRightClick: false, language: 'zh-CN',
+    borderColor: '#ffffff',
+    appletOnLoad: function(ggb){
+      CMDS.forEach(c => ggb.evalCommand(c));
+      try {
+        ggb.setColor('ground',120,130,140); ggb.setColor('slope',90,120,90);
+        ggb.setColor('panel',37,99,168); ggb.setColor('nrm',220,120,40);
+        ggb.setColor('ray1',240,190,40); ggb.setColor('ray2',240,190,40);
+        ggb.setCoordSystem(-3.2,3.2,-2.2,3.2);
+      } catch(e){}
+    }
+  };
+  new GGBApplet(params, true).inject('ggb-element');
+} catch(e){
+  document.getElementById('ggb-element').textContent = 'GeoGebra 在线组件未能加载，可使用上方 Canvas 演示，或按下方命令在 GeoGebra 软件中复现。';
+}
+</script>
+</body>
+</html>
